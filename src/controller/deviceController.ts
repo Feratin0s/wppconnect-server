@@ -2281,6 +2281,13 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .json({ status: 'success', message: 'Success on receive chatwoot' });
     }
 
+    // TypeError: Cannot read properties of undefined (reading 'meta')
+    if (!req.body.conversation) {
+      return res
+        .status(200)
+        .json({ status: 'success', message: 'Success on receive chatwoot' });
+    }
+
     const {
       message_type,
       phone = req.body.conversation.meta.sender.phone_number.replace('+', ''),
