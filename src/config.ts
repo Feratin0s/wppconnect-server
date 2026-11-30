@@ -72,6 +72,12 @@ export default {
   },
   createOptions: {
     headless: true,
+    // Time to wait for the QR code / link code to be scanned before closing (ms).
+    autoClose: 60000,
+    // Time to wait AFTER login for the phone to sync until the chat screen (ms).
+    // If it expires the library logs "Phone not connected" and closes the
+    // session even though it was authenticated. Lowering it closes more often.
+    deviceSyncTimeout: 180000,
     browserArgs: [
       '--no-proxy-server',
       '--no-sandbox',
@@ -117,9 +123,13 @@ export default {
     prefix: 'tagone-',
   },
   resourceMonitor: {
-    enable: false,
+    enable: true,
     cacheDuration: 5000,
     exposeSessionMetrics: true,
+    // Admin portal (/admin) history used by the charts, stored in SQLite.
+    historyFile: './log/resource-history.db',
+    historyInterval: 30000,
+    historyRetentionDays: 7,
   },
   db: {
     mongodbDatabase: env.MONGODB_DATABASE || 'tokens',

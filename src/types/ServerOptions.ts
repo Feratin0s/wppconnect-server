@@ -58,6 +58,9 @@ export interface ServerOptions {
     enable: boolean;
     cacheDuration: number;
     exposeSessionMetrics?: boolean;
+    historyFile?: string;
+    historyInterval?: number;
+    historyRetentionDays?: number;
   };
   db: {
     mongodbDatabase: string;

@@ -1,0 +1,93 @@
+/*
+ * Copyright 2026 WPPConnect Team
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/**
+ * Small admin portal for the resource monitor, meant for the internal network.
+ * It is only mounted when `resourceMonitor.enable` is true (see src/index.ts).
+ * The password is the server `secretKey`, sent as `Authorization: Bearer`.
+ */
+import { NextFunction, Request, Response, Router } from 'express';
+import fs from 'fs';
+import path from 'path';
+
+import { getResourceHistory } from '../util/resourceHistory';
+import { isValidSessionName } from '../util/SessionResourceMonitor';
+import { clientsArray } from '../util/sessionUtil';
+
+const RANGES: Record<string, number> = {
+  '1h': 3600,
+  '6h': 6 * 3600,
+  '24h': 24 * 3600,
+  '7d': 7 * 86400,
+};
+
+function requireSecret(req: Request, res: Response, next: NextFunction) {
+  const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  if (!token || token !== req.serverOptions.secretKey) {
+    return res.status(401).json({ success: false, message: 'Senha incorreta' });
+  }
+  next();
+}
+
+/** Sessions known to this server: loaded in memory and/or with a profile dir. */
+function listSessions(req: Request) {
+  const names = new Set<string>();
+  for (const name of Object.keys(clientsArray)) names.add(name);
+
+  const dir = req.serverOptions?.customUserDataDir || './userDataDir/';
+  try {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory() && isValidSessionName(entry.name)) {
+        names.add(entry.name);
+      }
+    }
+  } catch {
+    // No profile directory yet.
+  }
+
+  return [...names].sort().map((name) => {
+    const client: any = clientsArray[name];
+    return {
+      session: name,
+      status: client?.status ?? 'NOT_LOADED',
+    };
+  });
+}
+
+function page(_req: Request, res: Response) {
+  res.sendFile(path.join(__dirname, '..', 'admin', 'index.html'));
+}
+
+function sessions(req: Request, res: Response) {
+  res.json({ success: true, data: listSessions(req) });
+}
+
+function history(req: Request, res: Response) {
+  const store = getResourceHistory();
+  if (!store) {
+    return res.json({ success: true, enabled: false, data: null });
+  }
+  const range = RANGES[String(req.query.range)] ?? RANGES['1h'];
+  res.json({ success: true, enabled: true, data: store.query(range) });
+}
+
+export function adminPortalRoutes(): Router {
+  const router = Router();
+  router.get('/', page);
+  router.get('/api/sessions', requireSecret, sessions);
+  router.get('/api/history', requireSecret, history);
+  return router;
+}
