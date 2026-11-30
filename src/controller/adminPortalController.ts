@@ -37,7 +37,9 @@ const RANGES: Record<string, number> = {
 function requireSecret(req: Request, res: Response, next: NextFunction) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
   if (!token || token !== req.serverOptions.secretKey) {
-    return res.status(401).json({ success: false, message: 'Senha incorreta' });
+    return res
+      .status(401)
+      .json({ success: false, message: 'Invalid password' });
   }
   next();
 }
@@ -67,8 +69,19 @@ function listSessions(req: Request) {
   });
 }
 
-function page(_req: Request, res: Response) {
-  res.sendFile(path.join(__dirname, '..', 'admin', 'index.html'));
+const LANGUAGES = ['en', 'pt_br'];
+let pageTemplate: string | null = null;
+
+function page(req: Request, res: Response) {
+  pageTemplate ??= fs.readFileSync(
+    path.join(__dirname, '..', 'admin', 'index.html'),
+    'utf8'
+  );
+  const configured = req.serverOptions?.resourceMonitor?.webInterfaceLanguage;
+  const lang = LANGUAGES.includes(configured as string) ? configured : 'en';
+  res
+    .type('html')
+    .send(pageTemplate.replace('__WEB_INTERFACE_LANGUAGE__', lang as string));
 }
 
 function sessions(req: Request, res: Response) {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en" data-lang="__WEB_INTERFACE_LANGUAGE__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -110,10 +110,10 @@
   <!-- Login -->
   <form id="login" class="panel login hidden" autocomplete="off">
     <h1>WPPConnect Admin</h1>
-    <p class="muted">Uso de recursos das sessões. Entre com o <code>secret_key</code> do servidor.</p>
-    <label for="pw">Senha</label>
+    <p class="muted" data-i18n-html="loginIntro"></p>
+    <label for="pw" data-i18n="password"></label>
     <input id="pw" type="password" required autofocus>
-    <button class="primary" type="submit">Entrar</button>
+    <button class="primary" type="submit" data-i18n="signIn"></button>
     <div class="error" id="loginErr"></div>
   </form>
 
@@ -122,28 +122,28 @@
     <header>
       <div>
         <h1>WPPConnect Admin</h1>
-        <div class="muted" style="font-size:12px">Monitor de recursos por sessão</div>
+        <div class="muted" style="font-size:12px" data-i18n="subtitle"></div>
       </div>
       <div class="head-right">
-        <span class="muted"><span class="dot" id="liveDot"></span><span id="updated">Atualizando…</span></span>
-        <button id="logout" type="button">Sair</button>
+        <span class="muted"><span class="dot" id="liveDot"></span><span id="updated" data-i18n="updating"></span></span>
+        <button id="logout" type="button" data-i18n="signOut"></button>
       </div>
     </header>
 
     <section class="kpis">
-      <div class="panel kpi"><div class="label">Sessões</div><div class="value" id="kSessions">–</div><div class="sub">conhecidas pelo servidor</div></div>
-      <div class="panel kpi"><div class="label">Conectadas</div><div class="value" id="kConnected">–</div><div class="sub">status CONNECTED</div></div>
-      <div class="panel kpi"><div class="label">Chromium ativos</div><div class="value" id="kRunning">–</div><div class="sub" id="kProcs">processos</div></div>
-      <div class="panel kpi"><div class="label">CPU total</div><div class="value" id="kCpu">–</div><div class="sub">soma das sessões</div></div>
-      <div class="panel kpi wide"><div class="label">Memória total</div><div class="value" id="kMem">–</div><div class="sub">soma das sessões</div></div>
+      <div class="panel kpi"><div class="label" data-i18n="sessions"></div><div class="value" id="kSessions">–</div><div class="sub" data-i18n="knownByServer"></div></div>
+      <div class="panel kpi"><div class="label" data-i18n="connected"></div><div class="value" id="kConnected">–</div><div class="sub">status CONNECTED</div></div>
+      <div class="panel kpi"><div class="label" data-i18n="chromiumRunning"></div><div class="value" id="kRunning">–</div><div class="sub" id="kProcs" data-i18n="processes"></div></div>
+      <div class="panel kpi"><div class="label" data-i18n="totalCpu"></div><div class="value" id="kCpu">–</div><div class="sub" data-i18n="sumOfSessions"></div></div>
+      <div class="panel kpi wide"><div class="label" data-i18n="totalMemory"></div><div class="value" id="kMem">–</div><div class="sub" data-i18n="sumOfSessions"></div></div>
     </section>
 
     <section class="panel chart-panel">
       <div class="chart-head">
-        <h2 id="chartTitle">Histórico</h2>
+        <h2 id="chartTitle" data-i18n="history"></h2>
         <div class="controls">
           <div class="seg" id="metricSeg">
-            <button type="button" data-v="memory" class="on">Memória</button>
+            <button type="button" data-v="memory" class="on" data-i18n="memory"></button>
             <button type="button" data-v="cpu">CPU</button>
           </div>
           <div class="seg" id="rangeSeg">
@@ -160,13 +160,13 @@
 
     <section class="panel table-panel">
       <div class="table-head">
-        <h2>Sessões</h2>
-        <span class="muted" style="font-size:12px">Clique numa sessão para ver no gráfico</span>
+        <h2 data-i18n="sessions"></h2>
+        <span class="muted" style="font-size:12px" data-i18n="clickHint"></span>
       </div>
       <div class="scroll">
         <table>
           <thead><tr>
-            <th>Sessão</th><th>Status</th><th class="num">Processos</th><th class="num">CPU</th><th class="num">Memória</th>
+            <th data-i18n="session"></th><th data-i18n="status"></th><th class="num" data-i18n="processesCol"></th><th class="num">CPU</th><th class="num" data-i18n="memory"></th>
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
@@ -178,6 +178,51 @@
 
 <script>
 (() => {
+  const I18N = {
+    en: {
+      loginIntro: 'Session resource usage. Sign in with the server <code>secretKey</code>.',
+      password: 'Password', signIn: 'Sign in', signOut: 'Sign out',
+      subtitle: 'Resource monitor per session', updating: 'Updating…', updated: 'Updated',
+      updateFailed: 'Update failed', sessions: 'Sessions', knownByServer: 'known by the server',
+      connected: 'Connected', chromiumRunning: 'Chromium running', processes: 'processes',
+      totalCpu: 'Total CPU', totalMemory: 'Total memory', sumOfSessions: 'sum of all sessions',
+      history: 'History', memory: 'Memory', allSessions: 'all sessions',
+      clickHint: 'Click a session to show it on the chart', session: 'Session', status: 'Status',
+      processesCol: 'Processes', noSessions: 'No sessions found.',
+      wrongPassword: 'Wrong password.', cannotConnect: 'Could not connect: ',
+      expired: 'Session expired, please sign in again.', usageUnavailable: 'Resource usage unavailable: ',
+      historyDisabled: 'History disabled (could not open the SQLite file).',
+      loadingHistory: 'Loading history…', noSamples: 'No samples in this period yet. History is recorded every 30s.',
+      chartLabel: 'History chart', total: 'Total',
+      st: { CONNECTED: 'Connected', inChat: 'Connected', QRCODE: 'Waiting for QR', INITIALIZING: 'Starting',
+            PHONECODE: 'Phone code', CLOSED: 'Closed', DISCONNECTED: 'Disconnected', NOT_LOADED: 'Not loaded' },
+    },
+    pt_br: {
+      loginIntro: 'Uso de recursos das sessões. Entre com o <code>secretKey</code> do servidor.',
+      password: 'Senha', signIn: 'Entrar', signOut: 'Sair',
+      subtitle: 'Monitor de recursos por sessão', updating: 'Atualizando…', updated: 'Atualizado',
+      updateFailed: 'Falha ao atualizar', sessions: 'Sessões', knownByServer: 'conhecidas pelo servidor',
+      connected: 'Conectadas', chromiumRunning: 'Chromium ativos', processes: 'processos',
+      totalCpu: 'CPU total', totalMemory: 'Memória total', sumOfSessions: 'soma das sessões',
+      history: 'Histórico', memory: 'Memória', allSessions: 'todas as sessões',
+      clickHint: 'Clique numa sessão para ver no gráfico', session: 'Sessão', status: 'Status',
+      processesCol: 'Processos', noSessions: 'Nenhuma sessão encontrada.',
+      wrongPassword: 'Senha incorreta.', cannotConnect: 'Não foi possível conectar: ',
+      expired: 'Sessão expirada, entre de novo.', usageUnavailable: 'Uso de recursos indisponível: ',
+      historyDisabled: 'Histórico desativado (não foi possível abrir o SQLite).',
+      loadingHistory: 'Carregando histórico…', noSamples: 'Sem amostras ainda neste período. O histórico grava a cada 30s.',
+      chartLabel: 'Gráfico de histórico', total: 'Total',
+      st: { CONNECTED: 'Conectada', inChat: 'Conectada', QRCODE: 'Aguardando QR', INITIALIZING: 'Iniciando',
+            PHONECODE: 'Código', CLOSED: 'Fechada', DISCONNECTED: 'Desconectada', NOT_LOADED: 'Não carregada' },
+    },
+  };
+  const LANG = I18N[document.documentElement.dataset.lang] ? document.documentElement.dataset.lang : 'en';
+  const T = I18N[LANG];
+  const t = (k) => T[k] ?? I18N.en[k] ?? k;
+  document.documentElement.lang = LANG === 'pt_br' ? 'pt-BR' : 'en';
+  for (const n of document.querySelectorAll('[data-i18n]')) n.textContent = t(n.dataset.i18n);
+  for (const n of document.querySelectorAll('[data-i18n-html]')) n.innerHTML = t(n.dataset.i18nHtml);
+
   const KEY = 'wppAdminSecret';
   const $ = (id) => document.getElementById(id);
   const store = {
@@ -211,11 +256,9 @@
     const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
     return long ? pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hm : hm;
   };
-  const STATUS = {
-    CONNECTED: ['Conectada', 'b-ok'], inChat: ['Conectada', 'b-ok'],
-    QRCODE: ['Aguardando QR', 'b-warn'], INITIALIZING: ['Iniciando', 'b-warn'], PHONECODE: ['Código', 'b-warn'],
-    CLOSED: ['Fechada', 'b-bad'], DISCONNECTED: ['Desconectada', 'b-bad'],
-    NOT_LOADED: ['Não carregada', 'b-idle'],
+  const STATUS_CLASS = {
+    CONNECTED: 'b-ok', inChat: 'b-ok', QRCODE: 'b-warn', INITIALIZING: 'b-warn', PHONECODE: 'b-warn',
+    CLOSED: 'b-bad', DISCONNECTED: 'b-bad', NOT_LOADED: 'b-idle',
   };
 
   // ---------- auth flow ----------
@@ -230,7 +273,7 @@
       await api('/admin/api/sessions');
     } catch (e) {
       store.clear(); secret = null;
-      return showLogin(e.auth ? 'Senha incorreta.' : 'Não foi possível conectar: ' + e.message);
+      return showLogin(e.auth ? t('wrongPassword') : t('cannotConnect') + e.message);
     }
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     refresh(); loadHistory();
@@ -252,14 +295,14 @@
       state.sessions = sess.data || [];
       state.usage = usage.data || null;
       $('note').classList.toggle('hidden', !usage.error);
-      if (usage.error) $('note').textContent = 'Uso de recursos indisponível: ' + usage.error;
+      if (usage.error) $('note').textContent = t('usageUnavailable') + usage.error;
       renderKpis(); renderTable();
       $('liveDot').classList.remove('stale');
-      $('updated').textContent = 'Atualizado ' + fmtTime(Date.now() / 1000) + ':' + pad(new Date().getSeconds());
+      $('updated').textContent = t('updated') + ' ' + fmtTime(Date.now() / 1000) + ':' + pad(new Date().getSeconds());
     } catch (e) {
-      if (e.auth) return showLogin('Sessão expirada, entre de novo.');
+      if (e.auth) return showLogin(t('expired'));
       $('liveDot').classList.add('stale');
-      $('updated').textContent = 'Falha ao atualizar';
+      $('updated').textContent = t('updateFailed');
     }
   }
   async function loadHistory() {
@@ -267,7 +310,7 @@
       const r = await api('/admin/api/history?range=' + state.range);
       state.history = r.enabled ? r.data : false;
     } catch (e) {
-      if (e.auth) return showLogin('Sessão expirada, entre de novo.');
+      if (e.auth) return showLogin(t('expired'));
       state.history = null;
     }
     renderChart();
@@ -288,7 +331,7 @@
     $('kSessions').textContent = state.sessions.length;
     $('kConnected').textContent = state.sessions.filter((s) => s.status === 'CONNECTED' || s.status === 'inChat').length;
     $('kRunning').textContent = state.usage ? vals.length : '–';
-    $('kProcs').textContent = state.usage ? procs + ' processos' : 'processos';
+    $('kProcs').textContent = state.usage ? procs + ' ' + t('processes') : t('processes');
     $('kCpu').textContent = state.usage ? fmtCpu(cpu) : '–';
     $('kMem').textContent = state.usage ? fmtMem(mem) : '–';
   }
@@ -301,14 +344,14 @@
     if (!rows.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td'); td.colSpan = 5; td.className = 'muted';
-      td.textContent = 'Nenhuma sessão encontrada.'; tr.appendChild(td); tbody.appendChild(tr);
+      td.textContent = t('noSessions'); tr.appendChild(td); tbody.appendChild(tr);
       return;
     }
     for (const s of rows) {
       const c = by[s.session];
       const tr = document.createElement('tr');
       if (state.selected === s.session) tr.className = 'sel';
-      const [label, cls] = STATUS[s.status] || [s.status, 'b-idle'];
+      const label = T.st[s.status] || s.status, cls = STATUS_CLASS[s.status] || 'b-idle';
       const name = document.createElement('td'); name.textContent = s.session; name.style.fontWeight = '600';
       const st = document.createElement('td'); const b = document.createElement('span'); b.className = 'badge ' + cls; b.textContent = label; st.appendChild(b);
       const pr = document.createElement('td'); pr.className = 'num'; pr.textContent = c ? c.processCount : '–';
@@ -333,19 +376,19 @@
   function renderChart() {
     const box = $('chart'); box.replaceChildren();
     const legend = $('legend'); legend.replaceChildren();
-    $('chartTitle').textContent = (state.metric === 'cpu' ? 'CPU' : 'Memória') + (state.selected ? ' · ' + state.selected : ' · todas as sessões');
+    $('chartTitle').textContent = (state.metric === 'cpu' ? 'CPU' : t('memory')) + ' · ' + (state.selected || t('allSessions'));
     const empty = (msg) => { const d = document.createElement('div'); d.className = 'empty'; d.textContent = msg; box.appendChild(d); };
-    if (state.history === false) return empty('Histórico desativado (não foi possível abrir o SQLite).');
-    if (!state.history) return empty('Carregando histórico…');
+    if (state.history === false) return empty(t('historyDisabled'));
+    if (!state.history) return empty(t('loadingHistory'));
 
     const h = state.history;
-    const series = [{ name: 'Total', color: 'var(--accent)', pts: h.total }];
+    const series = [{ name: t('total'), color: 'var(--accent)', pts: h.total }];
     if (state.selected) series.push({ name: state.selected, color: 'var(--accent-2)', pts: h.sessions[state.selected] || [] });
     for (const s of series) {
       const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = s.color;
       sp.append(i, document.createTextNode(s.name)); legend.appendChild(sp);
     }
-    if (!h.total.length) return empty('Sem amostras ainda neste período. O histórico grava a cada 30s.');
+    if (!h.total.length) return empty(t('noSamples'));
 
     const W = box.clientWidth || 800, H = box.clientHeight || 260;
     const M = { l: 58, r: 12, t: 10, b: 26 };
@@ -355,7 +398,7 @@
     const yMax = state.metric === 'memory' ? niceMax(raw / 1048576) * 1048576 : niceMax(raw);
     const x = (ts) => M.l + ((ts - h.from) / (h.to - h.from)) * iw;
     const y = (v) => M.t + ih - (v / yMax) * ih;
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Gráfico de histórico' }, box);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('chartLabel') }, box);
 
     for (let i = 0; i <= 4; i++) {
       const v = (yMax / 4) * i, yy = y(v);
