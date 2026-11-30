@@ -16,6 +16,8 @@
 import { Chat } from '@wppconnect-team/wppconnect';
 import { Request, Response } from 'express';
 
+// #CLAUDE_171
+import { isWppOriginated } from '../util/chatwootEcho';
 import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
 import { contactToArray, unlinkAsync } from '../util/functions';
 
@@ -2298,6 +2300,14 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
     } = req.body;
 
     if (event !== 'message_created' || message_type !== 'outgoing')
+      return res
+        .status(200)
+        .json({ status: 'success', message: 'Success on receive chatwoot' });
+
+    // #CLAUDE_171
+    // Created by WPPConnect itself (e.g. sent from the phone and mirrored to
+    // Chatwoot): it is already on WhatsApp, sending it again would duplicate it.
+    if (isWppOriginated(req.body.source_id))
       return res
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
