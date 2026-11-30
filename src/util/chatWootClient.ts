@@ -293,22 +293,21 @@ export default class chatWootClient {
         ? `${message.sender.id.user}@${message.sender.id.server}`
         : message.sender.id;
 
-    //console.log('rawId:', rawId);
     const isLid = rawId.endsWith('@lid');
 
     let phoneNumber: string | undefined;
-    let identifier: string | undefined;
+    let identifier: string = rawId;
 
     if (isLid) {
       // If it's a LID, we need to get the corresponding phone number
-      // Better to look in contacts settings and find the "real number contact" insted of LID
+      // Better to look in contacts settings and find the "real number contact" instead of LID
       // Also saves lid/phoneNumber in the contact identifier for future reference
       try {
         const pnLidData = await client.getPnLidEntry(rawId);
-        phoneNumber = pnLidData?.phoneNumber.id;
-        identifier = pnLidData?.lid._serialized;
+        phoneNumber = pnLidData?.phoneNumber?.id;
+        identifier = pnLidData?.lid?._serialized ?? rawId;
       } catch (e) {
-        console.error('Error fetching pnLid data:', e);
+        console.log('Error fetching pnLid data:', e);
       }
     } else {
       phoneNumber = rawId.split('@')[0];
@@ -320,12 +319,11 @@ export default class chatWootClient {
       name: message.sender.isMyContact
         ? message.sender.formattedName
         : message.sender.pushname || message.sender.formattedName,
-      phone_number: phoneNumber,
       identifier: identifier,
+      ...(phoneNumber ? { phone_number: `+${phoneNumber}` } : {}),
     };
 
-    body.phone_number = `+${body.phone_number}`;
-    const contact = await this.findContact(body.phone_number.replace('+', ''));
+    const contact = await this.findContact(phoneNumber ?? identifier);
     if (contact && contact.meta.count > 0) return contact.payload[0];
 
     try {

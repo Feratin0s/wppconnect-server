@@ -2283,6 +2283,9 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
 
     // TypeError: Cannot read properties of undefined (reading 'meta')
     if (!req.body.conversation) {
+      req.logger?.warn(
+        `[chatWoot] Event '${event}' without conversation, ignored.`
+      );
       return res
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
