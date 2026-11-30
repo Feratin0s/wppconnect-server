@@ -25,7 +25,8 @@ import path from 'path';
 
 import { getResourceHistory } from '../util/resourceHistory';
 import { isValidSessionName } from '../util/SessionResourceMonitor';
-import { clientsArray } from '../util/sessionUtil';
+import { clientsArray, deleteSessionOnArray } from '../util/sessionUtil';
+import { getResourceMonitor } from './resourceController';
 
 const RANGES: Record<string, number> = {
   '1h': 3600,
@@ -97,10 +98,54 @@ function history(req: Request, res: Response) {
   res.json({ success: true, enabled: true, data: store.query(range) });
 }
 
+/**
+ * Force-kills the Chromium processes of one session (like `pkill`), then drops
+ * the session from memory so it can be started again. Only PIDs that the
+ * resource monitor matched to this session's profile directory are killed.
+ */
+async function kill(req: Request, res: Response) {
+  const { session } = req.params;
+  if (!isValidSessionName(session)) {
+    return res
+      .status(400)
+      .json({ success: false, message: 'Invalid session name' });
+  }
+  if ((clientsArray[session] as any)?.status === 'CLOSING') {
+    return res
+      .status(409)
+      .json({ success: false, message: 'Session is already closing' });
+  }
+
+  const monitor = getResourceMonitor(req);
+  monitor.clearSessionCache(session);
+  const usage = await monitor.getSessionUsage(session);
+  const pids = (usage.chromium?.pids ?? []).filter(
+    (pid) => Number.isInteger(pid) && pid > 1 && pid !== process.pid
+  );
+
+  const killed: number[] = [];
+  for (const pid of pids) {
+    try {
+      process.kill(pid, 'SIGKILL');
+      killed.push(pid);
+    } catch {
+      // Already gone.
+    }
+  }
+
+  if (clientsArray[session]) deleteSessionOnArray(session);
+  monitor.clearSessionCache(session);
+  req.logger?.warn(
+    `[admin] killed session ${session} (${killed.length} Chromium processes)`
+  );
+  res.json({ success: true, data: { session, killed } });
+}
+
 export function adminPortalRoutes(): Router {
   const router = Router();
   router.get('/', page);
   router.get('/api/sessions', requireSecret, sessions);
   router.get('/api/history', requireSecret, history);
+  router.post('/api/sessions/:session/kill', requireSecret, kill);
   return router;
 }

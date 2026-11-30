@@ -85,13 +85,16 @@
   .table-panel { overflow: hidden; }
   .table-head { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  table { width: 100%; border-collapse: collapse; min-width: 660px; }
   th, td { text-align: left; padding: 10px 16px; border-top: 1px solid var(--line); }
   th { font-size: 12px; font-weight: 600; color: var(--muted); }
   td.num, th.num { text-align: right; }
   tbody tr { cursor: pointer; }
   tbody tr:hover { background: var(--bg); }
   tbody tr.sel { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent-2); }
+  button.danger { color: var(--bad); border-color: var(--bad-bg); padding: 4px 10px; font-size: 12px; font-weight: 600; }
+  button.danger:hover { background: var(--bad-bg); }
+  button.danger:disabled { opacity: .5; cursor: default; }
   .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
   .b-ok { color: var(--ok); background: var(--ok-bg); }
   .b-warn { color: var(--warn); background: var(--warn-bg); }
@@ -166,7 +169,7 @@
       <div class="scroll">
         <table>
           <thead><tr>
-            <th data-i18n="session"></th><th data-i18n="status"></th><th class="num" data-i18n="processesCol"></th><th class="num">CPU</th><th class="num" data-i18n="memory"></th>
+            <th data-i18n="session"></th><th data-i18n="status"></th><th class="num" data-i18n="processesCol"></th><th class="num">CPU</th><th class="num" data-i18n="memory"></th><th class="num" data-i18n="actions"></th>
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
@@ -193,7 +196,9 @@
       expired: 'Session expired, please sign in again.', usageUnavailable: 'Resource usage unavailable: ',
       historyDisabled: 'History disabled (could not open the SQLite file).',
       loadingHistory: 'Loading history…', noSamples: 'No samples in this period yet. History is recorded every 30s.',
-      chartLabel: 'History chart', total: 'Total',
+      chartLabel: 'History chart', total: 'Total', actions: 'Actions', kill: 'Kill',
+      confirmKill: 'Force-kill all Chromium processes of session "{s}"? It can be started again afterwards.',
+      killed: 'Session {s} killed ({n} processes).', killFailed: 'Could not kill the session: ',
       st: { CONNECTED: 'Connected', inChat: 'Connected', QRCODE: 'Waiting for QR', INITIALIZING: 'Starting',
             PHONECODE: 'Phone code', CLOSED: 'Closed', DISCONNECTED: 'Disconnected', NOT_LOADED: 'Not loaded' },
     },
@@ -211,7 +216,9 @@
       expired: 'Sessão expirada, entre de novo.', usageUnavailable: 'Uso de recursos indisponível: ',
       historyDisabled: 'Histórico desativado (não foi possível abrir o SQLite).',
       loadingHistory: 'Carregando histórico…', noSamples: 'Sem amostras ainda neste período. O histórico grava a cada 30s.',
-      chartLabel: 'Gráfico de histórico', total: 'Total',
+      chartLabel: 'Gráfico de histórico', total: 'Total', actions: 'Ações', kill: 'Matar',
+      confirmKill: 'Matar à força todos os processos do Chromium da sessão "{s}"? Ela pode ser iniciada de novo depois.',
+      killed: 'Sessão {s} encerrada ({n} processos).', killFailed: 'Não foi possível matar a sessão: ',
       st: { CONNECTED: 'Conectada', inChat: 'Conectada', QRCODE: 'Aguardando QR', INITIALIZING: 'Iniciando',
             PHONECODE: 'Código', CLOSED: 'Fechada', DISCONNECTED: 'Desconectada', NOT_LOADED: 'Não carregada' },
     },
@@ -233,9 +240,11 @@
   let secret = store.get();
   let state = { metric: 'memory', range: '1h', selected: null, usage: null, sessions: [], history: null };
   let timers = [];
+  let flash = null, flashTimer = null;
+  const setFlash = (m) => { flash = m; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flash = null; refresh(); }, 8000); };
 
-  async function api(url) {
-    const r = await fetch(url, { headers: { Authorization: 'Bearer ' + secret } });
+  async function api(url, method) {
+    const r = await fetch(url, { method: method || 'GET', headers: { Authorization: 'Bearer ' + secret } });
     if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(body.message || ('HTTP ' + r.status)), { status: r.status });
@@ -246,7 +255,7 @@
   const fmtMem = (b) => {
     if (b == null || isNaN(b)) return '–';
     const mb = b / 1048576;
-    return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(0) + ' MB';
+    return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(mb < 10 && mb % 1 ? 1 : 0) + ' MB';
   };
   const fmtCpu = (c) => (c == null || isNaN(c)) ? '–' : (c >= 100 ? c.toFixed(0) : c.toFixed(1)) + '%';
   const fmtVal = (v) => state.metric === 'cpu' ? fmtCpu(v) : fmtMem(v);
@@ -294,8 +303,9 @@
       ]);
       state.sessions = sess.data || [];
       state.usage = usage.data || null;
-      $('note').classList.toggle('hidden', !usage.error);
-      if (usage.error) $('note').textContent = t('usageUnavailable') + usage.error;
+      const msg = usage.error ? t('usageUnavailable') + usage.error : flash;
+      $('note').classList.toggle('hidden', !msg);
+      if (msg) $('note').textContent = msg;
       renderKpis(); renderTable();
       $('liveDot').classList.remove('stale');
       $('updated').textContent = t('updated') + ' ' + fmtTime(Date.now() / 1000) + ':' + pad(new Date().getSeconds());
@@ -343,7 +353,7 @@
     tbody.replaceChildren();
     if (!rows.length) {
       const tr = document.createElement('tr');
-      const td = document.createElement('td'); td.colSpan = 5; td.className = 'muted';
+      const td = document.createElement('td'); td.colSpan = 6; td.className = 'muted';
       td.textContent = t('noSessions'); tr.appendChild(td); tbody.appendChild(tr);
       return;
     }
@@ -358,10 +368,29 @@
       const cp = document.createElement('td'); cp.className = 'num'; cp.textContent = c ? fmtCpu(c.cpu.raw) : '–';
       const me = document.createElement('td'); me.className = 'num'; me.textContent = c ? fmtMem(c.memory.bytes) : '–';
       if (c) { const bar = document.createElement('span'); bar.className = 'bar'; const f = document.createElement('span'); f.style.width = (100 * c.memory.bytes / maxMem).toFixed(0) + '%'; bar.appendChild(f); me.appendChild(bar); }
-      tr.append(name, st, pr, cp, me);
+      const act = document.createElement('td'); act.className = 'num';
+      if (c) {
+        const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'danger'; kb.textContent = t('kill');
+        kb.addEventListener('click', (ev) => { ev.stopPropagation(); killSession(s.session, kb); });
+        act.appendChild(kb);
+      } else act.textContent = '–';
+      tr.append(name, st, pr, cp, me, act);
       tr.addEventListener('click', () => { state.selected = state.selected === s.session ? null : s.session; renderTable(); renderChart(); });
       tbody.appendChild(tr);
     }
+  }
+
+  async function killSession(name, btn) {
+    if (!confirm(t('confirmKill').replace('{s}', name))) return;
+    btn.disabled = true;
+    try {
+      const r = await api('/admin/api/sessions/' + encodeURIComponent(name) + '/kill', 'POST');
+      setFlash(t('killed').replace('{s}', name).replace('{n}', r.data.killed.length));
+    } catch (e) {
+      if (e.auth) return showLogin(t('expired'));
+      setFlash(t('killFailed') + e.message);
+    }
+    await refresh();
   }
 
   // ---------- render: chart ----------
