@@ -1,43 +1,32 @@
 services:
   wppconnect:
     container_name: wpp-server
-    image: wppconnect/wppconnect-server:${WPP_SERVER_TAG:-latest}
+    env_file:
+      - ../.env.production
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: wppconnect/wppconnect-server:local
     restart: unless-stopped
+    networks:
+      - chatwoot_net
+    user: '${UID:-1000}:${GID:-1000}'
     environment:
-      PORT: '${PORT:-21465}'
-      HOST: '${HOST:-http://localhost}'
-      SECRET_KEY: '${SECRET_KEY:-THISISMYSECURETOKEN}'
-      WEBHOOK_URL: '${WEBHOOK_URL:-}'
-      WEBHOOK_ALLOWED_URLS: '${WEBHOOK_ALLOWED_URLS:-}'
-      CHATWOOT_ALLOWED_URLS: '${CHATWOOT_ALLOWED_URLS:-}'
-      WEBHOOK_RETRY_ATTEMPTS: '${WEBHOOK_RETRY_ATTEMPTS:-3}'
-      WEBHOOK_RETRY_DELAY: '${WEBHOOK_RETRY_DELAY:-5000}'
-      WEBHOOK_REQUEST_TIMEOUT: '${WEBHOOK_REQUEST_TIMEOUT:-30000}'
+      PORT: '21465'
+      HOST: 'http://0.0.0.0'
+      #SECRET_KEY_WPP: "${SECRET_KEY_WPP:-THISISMYSECURETOKEN}"
+      #WEBHOOK_URL: "${WEBHOOK_URL:-}"
       TOKEN_STORE_TYPE: '${TOKEN_STORE_TYPE:-file}'
-      CUSTOM_USER_DATA_DIR: '${CUSTOM_USER_DATA_DIR:-/usr/src/wpp-server/userDataDir/}'
-      MAX_LISTENERS: '${MAX_LISTENERS:-15}'
-      MANAGER_ENABLED: '${MANAGER_ENABLED:-true}'
-      MANAGER_DIST: '${MANAGER_DIST:-/usr/src/wpp-server/manager}'
-      MONGODB_DATABASE: '${MONGODB_DATABASE:-tokens}'
-      MONGODB_COLLECTION: '${MONGODB_COLLECTION:-}'
-      MONGODB_USER: '${MONGODB_USER:-}'
-      MONGODB_PASSWORD: '${MONGODB_PASSWORD:-}'
-      MONGODB_HOST: '${MONGODB_HOST:-}'
-      MONGO_URL_REMOTE: '${MONGO_URL_REMOTE:-}'
-      MONGODB_PORT: '${MONGODB_PORT:-27017}'
-      REDIS_HOST: '${REDIS_HOST:-localhost}'
-      REDIS_PORT: '${REDIS_PORT:-6379}'
-      REDIS_PASSWORD: '${REDIS_PASSWORD:-}'
-      REDIS_DB: '${REDIS_DB:-0}'
-      REDIS_PREFIX: '${REDIS_PREFIX:-docker}'
+      CUSTOM_USER_DATA_DIR: '/usr/src/wpp-server/userDataDir/'
+      TZ: 'America/Recife'
     volumes:
-      - wppconnect_tokens:/usr/src/wpp-server/tokens
-      - wppconnect_user_data:/usr/src/wpp-server/userDataDir
-      - wppconnect_uploads:/usr/src/wpp-server/uploads
-      - wppconnect_images:/usr/src/wpp-server/WhatsAppImages
-      - wppconnect_logs:/usr/src/wpp-server/log
+      - ./wppData/wppconnect_tokens:/usr/src/wpp-server/tokens
+      - ./wppData/wppconnect_user_data:/usr/src/wpp-server/userDataDir
+      - ./wppData/wppconnect_uploads:/usr/src/wpp-server/uploads
+      - ./wppData/wppconnect_images:/usr/src/wpp-server/WhatsAppImages
+      - ./wppData/wppconnect_logs:/usr/src/wpp-server/log
     ports:
-      - '${PORT:-21465}:${PORT:-21465}'
+      - '21465:21465'
     healthcheck:
       test:
         [
@@ -55,3 +44,9 @@ volumes:
   wppconnect_uploads: {}
   wppconnect_images: {}
   wppconnect_logs: {}
+
+networks:
+  chatwoot_net:
+    external: true
+  n8n_n8n-net:
+    external: true
