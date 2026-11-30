@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import CreateSessionUtil from '../../util/createSessionUtil';
-import { clientsArray } from '../../util/sessionUtil';
+import { clientsArray, eventEmitter } from '../../util/sessionUtil';
 
 jest.mock('@wppconnect-team/wppconnect', () => ({
   create: jest.fn(),
@@ -288,5 +288,47 @@ describe('CreateSessionUtil initialization ownership', () => {
     expect(util.exportPhoneCode).not.toHaveBeenCalled();
     expect(runtime.close).toHaveBeenCalledTimes(1);
     expect(util.start).not.toHaveBeenCalled();
+  });
+});
+
+// #CLAUDE_171
+describe('CreateSessionUtil self messages (Chatwoot mirroring)', () => {
+  async function anyMessageHandler() {
+    let handler: any;
+    const client: any = {
+      session: 'self-test',
+      onMessage: jest.fn(),
+      onAnyMessage: jest.fn((fn) => (handler = fn)),
+      onIncomingCall: jest.fn(),
+    };
+    const req: any = {
+      serverOptions: { webhook: {}, websocket: {} },
+      io: {
+        emit: jest.fn(),
+        of: jest.fn(() => ({ to: jest.fn(() => ({ emit: jest.fn() })) })),
+      },
+      logger: { info: jest.fn(), error: jest.fn() },
+    };
+    await new CreateSessionUtil().listenMessages(client, req);
+    return { handler, client };
+  }
+
+  afterEach(() =>
+    eventEmitter.removeAllListeners('mensagem-propria-self-test')
+  );
+
+  it('emits mensagem-propria only for fromMe messages', async () => {
+    const { handler, client } = await anyMessageHandler();
+    const listener = jest.fn();
+    eventEmitter.on('mensagem-propria-self-test', listener);
+
+    await handler({ id: 'a', fromMe: true, type: 'chat', body: 'x' });
+    await handler({ id: 'b', fromMe: false, type: 'chat', body: 'y' });
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(
+      client,
+      expect.objectContaining({ id: 'a' })
+    );
   });
 });
