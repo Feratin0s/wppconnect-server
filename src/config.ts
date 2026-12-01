@@ -93,6 +93,10 @@ export default {
       '--disable-sync',
       '--disable-dev-shm-usage',
       '--disable-gpu',
+      // Cap the V8 heap of each page and keep a single renderer process per
+      // browser, to reduce RAM per session.
+      '--js-flags=--max-old-space-size=512',
+      '--renderer-process-limit=1',
       '--disable-translate',
       '--hide-scrollbars',
       '--metrics-recording-only',
@@ -127,7 +131,7 @@ export default {
     cacheDuration: 5000,
     exposeSessionMetrics: true,
     // Admin portal (/admin) language: 'en' or 'pt_br'.
-    webInterfaceLanguage: 'pt_br',
+    webInterfaceLanguage: 'en',
     // Admin portal (/admin) history used by the charts, stored in SQLite.
     historyFile: './log/resource-history.db',
     historyInterval: 30000,

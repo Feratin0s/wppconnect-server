@@ -1,0 +1,90 @@
+diff --git a/dist/api/layers/host.layer.js b/dist/api/layers/host.layer.js
+index 5d0457d52ad447f94efb9fe3515b100892bfa016..d26238062638aa9b2c56a1b71f7d7d921e8a410e 100644
+--- a/dist/api/layers/host.layer.js
++++ b/dist/api/layers/host.layer.js
+@@ -41,6 +41,8 @@ class HostLayer {
+     qrLoopCancelled = false;
+     isLogged = false;
+     isInChat = false;
++    // [diag] Last checkInChat snapshot, to log only when it changes.
++    lastInChatDiag = '';
+     urlCode = '';
+     attempt = 0;
+     catchQR = null;
+@@ -319,7 +321,48 @@ class HostLayer {
+         return await (0, helpers_1.evaluateAndReturn)(this.page, () => WPP.conn.refreshLinkDeviceCode());
+     }
+     async checkInChat() {
+-        const inChat = await (0, auth_1.isInsideChat)(this.page).catch(() => null);
++        // [diag] Same check as auth.isInsideChat (isRegistered && isMainReady in
++        // one document), plus extra page state, timing and the error that the
++        // original `.catch(() => null)` swallowed. Behavior is unchanged.
++        const diagStart = Date.now();
++        const slowTimer = setTimeout(() => {
++            this.log('warn', '[diag] checkInChat: page.evaluate still pending after 5000ms');
++        }, 5000);
++        let diag = null;
++        let diagError = null;
++        try {
++            diag = await this.page.evaluate(() => {
++                const result = {
++                    inChat: WPP.conn.isRegistered() && WPP.conn.isMainReady(),
++                };
++                try {
++                    result.registered = WPP.conn.isRegistered();
++                    result.mainReady = WPP.conn.isMainReady();
++                    result.mainLoaded = WPP.conn.isMainLoaded();
++                    result.mode = WPP.whatsapp?.Stream?.mode ?? null;
++                    result.displayInfo = WPP.whatsapp?.Stream?.displayInfo ?? null;
++                }
++                catch (error) {
++                    result.extraError = String(error?.message || error);
++                }
++                return result;
++            });
++        }
++        catch (error) {
++            diagError = error;
++        }
++        finally {
++            clearTimeout(slowTimer);
++        }
++        const diagMs = Date.now() - diagStart;
++        const diagText = diagError
++            ? `evaluate error: ${diagError?.message || diagError}`
++            : JSON.stringify({ ...diag, inChat: undefined });
++        if (diagError || diagMs > 2000 || diagText !== this.lastInChatDiag) {
++            this.log(diagError || diagMs > 2000 ? 'warn' : 'debug', `[diag] checkInChat (${diagMs}ms, isLogged=${this.isLogged}, isInChat=${this.isInChat}): ${diagText}`);
++        }
++        this.lastInChatDiag = diagText;
++        const inChat = diagError ? null : diag?.inChat;
+         const wasInChat = this.isInChat;
+         this.isInChat = !!inChat;
+         if (!inChat || wasInChat) {
+@@ -413,16 +456,26 @@ class HostLayer {
+             return false;
+         }
+         const start = Date.now();
++        // [diag] Heartbeat so a stuck loop shows the last state it saw.
++        let lastHeartbeat = start;
++        let polls = 0;
+         while (!this.page.isClosed() && this.isLogged && !this.isInChat) {
+             if (this.options.deviceSyncTimeout > 0 &&
+                 Date.now() - start >= this.options.deviceSyncTimeout) {
++                this.log('warn', `[diag] waitForInChat: deviceSyncTimeout after ${Date.now() - start}ms, ${polls} polls, last: ${this.lastInChatDiag}`);
+                 return false;
+             }
+             await (0, sleep_1.sleep)(1000);
+             // main_ready may already have fired on the QR screen, so pairing can
+             // finish without another event. Publish only the verified transition.
+             await this.checkInChat();
++            polls++;
++            if (Date.now() - lastHeartbeat >= 15000) {
++                lastHeartbeat = Date.now();
++                this.log('debug', `[diag] waitForInChat: ${Date.now() - start}ms, ${polls} polls, last: ${this.lastInChatDiag}`);
++            }
+         }
++        this.log('debug', `[diag] waitForInChat exit after ${Date.now() - start}ms, ${polls} polls: pageClosed=${this.page.isClosed()} isLogged=${this.isLogged} isInChat=${this.isInChat}`);
+         return this.isInChat;
+     }
+     async waitForPageLoad() {

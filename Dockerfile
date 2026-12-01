@@ -31,6 +31,8 @@ COPY .yarnrc.yml ./
 COPY package.json ./
 COPY yarn.lock ./
 COPY vendor ./vendor
+# Local patches referenced by package.json (patch: protocol)
+COPY .yarn/patches ./.yarn/patches
 
 # Enable corepack and prepare yarn 4.14.1
 RUN corepack enable && \

@@ -49,7 +49,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
     "@babel/runtime": "^7.29.15",
-    "@wppconnect-team/wppconnect": "^2.4.7",
+    "@wppconnect-team/wppconnect": "patch:@wppconnect-team/wppconnect@npm%3A2.4.7#~/.yarn/patches/@wppconnect-team-wppconnect-npm-2.4.7-22033090da.patch",
     "archiver": "^7.0.1",
     "axios": "1.21.1",
     "bcrypt": "^6.0.0",
