@@ -379,7 +379,7 @@ export default class CreateSessionUtil {
     await client.onAnyMessage(async (message: any) => {
       message.session = client.session;
 
-      // #CLAUDE_171
+      
       // onMessage only sees received messages. Messages sent by the session
       // (phone, WhatsApp Web, API) are handed to the Chatwoot client here; it
       // decides what to mirror and drops echoes of replies typed in Chatwoot.
