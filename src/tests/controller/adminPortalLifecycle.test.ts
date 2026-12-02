@@ -4,7 +4,6 @@ import { AddressInfo } from 'net';
 
 import { adminPortalRoutes } from '../../controller/adminPortalController';
 import { getResourceMonitor } from '../../controller/resourceController';
-import { sessionManager } from '../../core/session/SessionManager';
 import { clientsArray } from '../../util/sessionUtil';
 
 jest.mock('../../controller/resourceController', () => ({
@@ -49,14 +48,12 @@ describe('admin portal session cleanup lifecycle', () => {
     jest.clearAllMocks();
     for (const session of sessionNames) {
       delete clientsArray[session];
-      sessionManager.delete(session);
     }
   });
 
   afterEach(() => {
     for (const session of sessionNames) {
       delete clientsArray[session];
-      sessionManager.delete(session);
     }
   });
 
@@ -84,7 +81,6 @@ describe('admin portal session cleanup lifecycle', () => {
       status: 'CONNECTED',
       close,
     } as any;
-    sessionManager.getOrCreate('portal-running');
     monitorWith([42001]);
 
     const response = await killSession('portal-running');
@@ -96,7 +92,6 @@ describe('admin portal session cleanup lifecycle', () => {
     });
     expect(close).toHaveBeenCalledTimes(1);
     expect(clientsArray['portal-running']).toBeUndefined();
-    expect(sessionManager.has('portal-running')).toBe(false);
     expect(killProcess).toHaveBeenCalledWith(42001, 'SIGKILL');
   });
 
@@ -105,25 +100,17 @@ describe('admin portal session cleanup lifecycle', () => {
       status: 'INITIALIZING',
       session: 'portal-initializing',
     } as any;
-    sessionManager.getOrCreate('portal-initializing');
     monitorWith([42002]);
 
     const response = await killSession('portal-initializing');
 
     expect(response.status).toBe(200);
     expect(clientsArray['portal-initializing']).toBeUndefined();
-    expect(sessionManager.has('portal-initializing')).toBe(false);
     expect(killProcess).toHaveBeenCalledWith(42002, 'SIGKILL');
   });
 
   it('preserves provider state when no local browser process exists', async () => {
     const close = jest.fn().mockResolvedValue(undefined);
-    const handle = sessionManager.getOrCreate('portal-provider', 'baileys');
-    handle.status = 'CONNECTED';
-    handle.adapter = {
-      id: 'baileys',
-      session: { close },
-    } as any;
     const providerClient = { status: 'CONNECTED', provider: 'baileys' };
     clientsArray['portal-provider'] = providerClient as any;
     const monitor = monitorWith();
@@ -136,7 +123,6 @@ describe('admin portal session cleanup lifecycle', () => {
       data: { session: 'portal-provider', killed: [] },
     });
     expect(clientsArray['portal-provider']).toBe(providerClient);
-    expect(sessionManager.get('portal-provider')).toBe(handle);
     expect(close).not.toHaveBeenCalled();
     expect(killProcess).not.toHaveBeenCalled();
     expect(monitor.clearSessionCache).toHaveBeenCalledWith('portal-provider');

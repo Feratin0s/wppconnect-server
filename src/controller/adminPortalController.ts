@@ -28,7 +28,6 @@ import { NextFunction, Request, Response, Router } from 'express';
 import fs from 'fs';
 import path from 'path';
 
-import { sessionManager } from '../core/session/SessionManager';
 import { getResourceHistory } from '../util/resourceHistory';
 import { isValidSessionName } from '../util/SessionResourceMonitor';
 import { cleanupSession, clientsArray } from '../util/sessionUtil';
@@ -219,12 +218,9 @@ async function kill(req: Request, res: Response) {
   }
 
   monitor.clearSessionCache(session);
-  const handle = sessionManager.get(session);
   try {
     await cleanupSession(session, async (client) => {
-      if (handle && handle.providerId !== 'wppconnect') {
-        await handle.adapter?.session.close();
-      } else if (typeof (client as any)?.close === 'function') {
+      if (typeof (client as any)?.close === 'function') {
         await (client as any).close();
       }
     });

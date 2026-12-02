@@ -167,6 +167,7 @@ interface ResourceHistorySampler {
 }
 
 let sampler: ResourceHistorySampler | null = null;
+let stopPromise: Promise<void> | null = null;
 
 export function getResourceHistory(): ResourceHistory | null {
   return sampler?.history ?? null;
@@ -236,11 +237,17 @@ export function startResourceHistory(opts: HistorySamplerOptions): boolean {
   return true;
 }
 
-export async function stopResourceHistory(): Promise<void> {
+export function stopResourceHistory(): Promise<void> {
+  if (stopPromise) return stopPromise;
   const current = sampler;
-  if (!current) return;
+  if (!current) return Promise.resolve();
   sampler = null;
   if (current.timer) clearInterval(current.timer);
-  await current.activeTick;
-  current.history.close();
+  stopPromise = (async () => {
+    await current.activeTick;
+    current.history.close();
+  })().finally(() => {
+    stopPromise = null;
+  });
+  return stopPromise;
 }

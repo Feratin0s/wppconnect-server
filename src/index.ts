@@ -46,12 +46,13 @@ import {
   startResourceHistory,
   stopResourceHistory,
 } from './util/resourceHistory';
-import { clientsArray } from './util/sessionUtil';
 
 export const logger = createLogger(config.log);
 
 export function initServer(serverOptions: Partial<ServerOptions>): {
   app: Express;
+  server: ReturnType<typeof createServer>;
+  close: () => Promise<void>;
   routes: Router;
   logger: Logger;
 } {
@@ -125,8 +126,21 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
   // Admin portal for the resource monitor: only exists when it is enabled.
   if (serverOptions.resourceMonitor?.enable) {
     app.use('/admin', adminPortalRoutes());
-    app.addHook('onClose', async () => {
-      await stopResourceHistory();
+  }
+
+  app.use(routes);
+
+  createFolders();
+  const http = createServer(app);
+  const io = new Socket(http, {
+    cors: {
+      origin: '*',
+    },
+  });
+
+  if (serverOptions.resourceMonitor?.enable) {
+    http.on('close', () => {
+      void stopResourceHistory().catch((error) => logger.error(error));
     });
     startResourceHistory({
       file:
@@ -139,16 +153,6 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
       logger,
     });
   }
-
-  app.use(routes);
-
-  createFolders();
-  const http = createServer(app);
-  const io = new Socket(http, {
-    cors: {
-      origin: '*',
-    },
-  });
 
   installManagerSocket(io, serverOptions.secretKey!);
   io.on('connection', (sock) => {
@@ -169,6 +173,13 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
     if (serverOptions.startAllSession) startAllSessions(serverOptions, logger);
   });
 
+  const close = async () => {
+    if (http.listening) {
+      await new Promise<void>((resolve) => io.close(() => resolve()));
+    }
+    await stopResourceHistory();
+  };
+
   if (config.log.level === 'error' || config.log.level === 'warn') {
     console.log(`\x1b[33m ======================================================
 Attention:
@@ -180,6 +191,8 @@ please set the log to 'silly', copy the log that shows the error and open your i
 
   return {
     app,
+    server: http,
+    close,
     routes,
     logger,
   };
