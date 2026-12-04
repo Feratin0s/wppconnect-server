@@ -1,6 +1,6 @@
 {
   "name": "@wppconnect/server",
-  "version": "2.10.104",
+  "version": "2.10.105",
   "description": "Projeto feito para autenticar a automomacao do WhatsappWeb com multi-clientes de forma dinamica. Backend feito em Nodejs(express, socketio), FrontEnd (ReactJS)",
   "main": "dist/index.js",
   "files": [
@@ -49,7 +49,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
     "@babel/runtime": "^7.29.16",
-    "@wppconnect-team/wppconnect": "^2.4.7",
+    "@wppconnect-team/wppconnect": "^2.4.8",
     "archiver": "^7.0.1",
     "axios": "1.21.1",
     "bcrypt": "^6.0.0",
@@ -170,7 +170,7 @@
     "qs@npm:~6.14.0": "6.15.3",
     "qs@npm:~6.15.1": "6.15.3",
     "sharp@npm:0.34.5": "0.35.5",
-    "tar": "7.5.22",
+    "tar": "8.0.2",
     "tmp@npm:^0.0.33": "0.2.7",
     "undici@npm:6.23.0": "6.29.1",
     "ws@npm:~8.17.1": "8.23.0",
@@ -184,13 +184,13 @@
     "ip-address": "10.7.6",
     "puppeteer": "25.13.0",
     "deepmerge": "file:vendor/deepmerge-4.3.2+wppconnect.1.tgz",
-    "glob@npm:^10.0.0": "14.0.6",
-    "glob@npm:^10.4.1": "14.0.6",
-    "glob@npm:^13.0.0": "14.0.6",
-    "glob@npm:^13.0.3": "14.0.6",
-    "glob@npm:^13.0.6": "14.0.6",
+    "glob@npm:^10.0.0": "14.0.7",
+    "glob@npm:^10.4.1": "14.0.7",
+    "glob@npm:^13.0.0": "14.0.7",
+    "glob@npm:^13.0.3": "14.0.7",
+    "glob@npm:^13.0.6": "14.0.7",
     "minimatch@npm:^11.0.0": "11.0.9",
-    "glob@npm:^14.0.3": "14.0.6"
+    "glob@npm:^14.0.3": "14.0.7"
   },
   "peerDependencies": {
     "crypto-js": "^4.2.0",
